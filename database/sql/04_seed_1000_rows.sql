@@ -1,10 +1,5 @@
 -- ============================================================================
 -- CekElektronik (ElectroCheck) - Tahap 4: Seeder Data Uji (>= 1.000 Baris)
--- DBeaver-Compatible:
---   - Blok PL/SQL diakhiri '/' dan bebas baris kosong di dalamnya agar tidak terpecah.
---   - Jalankan seluruh file dengan Execute Script (Alt+X), atau jalankan per blok
---     dengan Ctrl+Enter (cursor di dalam DECLARE ... END;, lalu pada query SELECT).
--- Mengisi 5 master_model, 1.000 perangkat, dan 1.000 inspeksi untuk uji performa.
 -- ============================================================================
 
 DECLARE

@@ -1,6 +1,5 @@
 -- ============================================================================
 -- CekElektronik (ElectroCheck) - Tahap 2: Non-Unique Indexes & Views
--- DBeaver-Compatible: Jalankan seluruh script dengan Execute Script (Alt+X)
 -- ============================================================================
 
 -- 1. Non-Unique Indexes untuk Optimasi Pencarian & Join
