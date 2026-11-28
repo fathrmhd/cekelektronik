@@ -373,6 +373,22 @@ def verify_certificate(kode_sertifikat: str):
         return jsonify({"valid": False, "error": "Sertifikat tidak ditemukan"}), 404
     return jsonify({"valid": True, "data": rows[0]}), 200
 
+@app.get("/api/audit-log")
+def list_audit_log():
+    """Return latest 50 trigger/procedure audit trail entries."""
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT audit_id, nama_tabel, record_id, aksi,
+                       nilai_lama, nilai_baru, keterangan, waktu_aksi
+                FROM audit_log
+                ORDER BY audit_id DESC
+                FETCH FIRST 50 ROWS ONLY
+                """
+            )
+            return jsonify({"data": rows_to_dicts(cur)}), 200
+
 if __name__ == "__main__":
     host = os.getenv("FLASK_HOST", "0.0.0.0")
     port = int(os.getenv("FLASK_PORT", "5000"))
