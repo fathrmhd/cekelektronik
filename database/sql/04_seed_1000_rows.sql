@@ -1,6 +1,6 @@
--- ============================================================================
--- CekElektronik (ElectroCheck) - Tahap 4: Seeder Data Uji (>= 1.000 Baris)
--- ============================================================================
+--- ============================================================================
+--- CekElektronik (ElectroCheck) - Tahap 4: Seeder Data Uji (>= 1.000 Baris)
+--- ============================================================================
 
 DECLARE
     TYPE t_id_tab    IS TABLE OF NUMBER INDEX BY PLS_INTEGER;
@@ -37,7 +37,7 @@ BEGIN
     FOR i IN 1..1000 LOOP
         v_idx := MOD(i - 1, v_model_ids.COUNT) + 1;
         v_sn  := 'SN-EC-' || TO_CHAR(SYSTIMESTAMP, 'YYYYMMDDHH24MISS') || '-' || LPAD(i, 4, '0');
-        -- Beri IMEI hanya untuk unit smartphone (laptop tidak punya IMEI)
+  -- Beri IMEI hanya untuk unit smartphone (laptop tidak punya IMEI)
         IF v_model_kat(v_idx) = 'SMARTPHONE' AND MOD(i, 2) = 0 THEN
             v_imei := '35' || LPAD(TO_CHAR(1000000000000 + i), 13, '0');
         ELSE
@@ -87,7 +87,7 @@ BEGIN
 END;
 /
 
--- Verifikasi jumlah baris setelah seeding (Ctrl+Enter)
+ Verifikasi jumlah baris setelah seeding (Ctrl+Enter)
 SELECT
     (SELECT COUNT(*) FROM master_model) AS total_model,
     (SELECT COUNT(*) FROM perangkat)    AS total_perangkat,
