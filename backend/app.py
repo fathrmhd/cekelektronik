@@ -264,6 +264,9 @@ def create_inspeksi_atomic():
                     },
                 )
 
+            if simulate_rollback:
+                raise ValueError("Simulasi kegagalan transaksi: ROLLBACK dipicu agar tidak ada data tersimpan")
+
             cur.callproc("sp_hitung_skor_inspeksi", [inspeksi_id])
 
             kode_sertifikat = None
@@ -291,6 +294,84 @@ def create_inspeksi_atomic():
         ), 400
     finally:
         conn.close()
+        
+@app.post("/api/inspeksi/<int:inspeksi_id>/sertifikat")
+def issue_certificate(inspeksi_id: int):
+    """Issue a digital QR certificate for an inspection."""
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            kode_var = cur.var(oracledb.STRING)
+            cur.callproc("sp_terbitkan_sertifikat", [inspeksi_id, kode_var])
+            kode = kode_var.getvalue()
+        conn.commit()
+        return jsonify({"message": "Sertifikat berhasil diterbitkan", "kode_sertifikat": kode}), 201
+    except Exception as exc:
+        conn.rollback()
+        return jsonify({"error": "Gagal menerbitkan sertifikat", "detail": str(exc)}), 400
+    finally:
+        conn.close()
+
+
+@app.post("/api/bukti/upload")
+def upload_bukti():
+    """Upload evidence file (photo/video/diagnostic log) and store SHA-256 metadata."""
+    inspeksi_id = request.form.get("inspeksi_id")
+    detail_id = request.form.get("detail_id") or None
+    jenis_media = (request.form.get("jenis_media") or "FOTO").upper()
+    file = request.files.get("file")
+
+    if not inspeksi_id or not file or not file.filename:
+        return jsonify({"error": "inspeksi_id dan file wajib dikirim"}), 400
+
+    filename = secure_filename(file.filename)
+    content = file.read()
+    sha256_hash = hashlib.sha256(content).hexdigest()
+
+    target_path = UPLOAD_DIR / f"{inspeksi_id}_{sha256_hash[:8]}_{filename}"
+    target_path.write_bytes(content)
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            new_id = cur.var(oracledb.NUMBER)
+            cur.execute(
+                """
+                INSERT INTO bukti (inspeksi_id, detail_id, jenis_media, file_path, checksum_sha256)
+                VALUES (:inspeksi_id, :detail_id, :jenis_media, :file_path, :checksum_sha256)
+                RETURNING bukti_id INTO :new_id
+                """,
+                {
+                    "inspeksi_id": int(inspeksi_id),
+                    "detail_id": int(detail_id) if detail_id else None,
+                    "jenis_media": jenis_media,
+                    "file_path": str(target_path),
+                    "checksum_sha256": sha256_hash,
+                    "new_id": new_id,
+                },
+            )
+        conn.commit()
+        bukti_id = int(new_id.getvalue()[0])
+
+    return jsonify({"message": "Bukti berhasil diunggah", "bukti_id": bukti_id, "checksum_sha256": sha256_hash}), 201
+
+
+@app.get("/api/sertifikat/<kode_sertifikat>")
+def verify_certificate(kode_sertifikat: str):
+    """Verify digital certificate via public view v_laporan_sertifikat."""
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT * FROM v_laporan_sertifikat
+                WHERE kode_sertifikat = :kode_sertifikat
+                """,
+                {"kode_sertifikat": kode_sertifikat.strip()},
+            )
+            rows = rows_to_dicts(cur)
+
+    if not rows:
+        return jsonify({"valid": False, "error": "Sertifikat tidak ditemukan"}), 404
+    return jsonify({"valid": True, "data": rows[0]}), 200
 
 if __name__ == "__main__":
     host = os.getenv("FLASK_HOST", "0.0.0.0")
