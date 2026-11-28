@@ -118,6 +118,179 @@ def register_perangkat():
     except Exception as exc:
         return jsonify({"error": "Gagal mendaftarkan perangkat", "detail": str(exc)}), 400
 
+@app.get("/api/inspeksi")
+def list_inspeksi():
+    """Fetch recent inspection summaries from v_ringkasan_inspeksi view."""
+    status_filter = (request.args.get("status") or "").strip().upper()
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            if status_filter in ("DRAFT", "FINAL", "DIBATALKAN"):
+                cur.execute(
+                    """
+                    SELECT * FROM v_ringkasan_inspeksi
+                    WHERE status_laporan = :status_laporan
+                    ORDER BY tanggal_inspeksi DESC
+                    FETCH FIRST 50 ROWS ONLY
+                    """,
+                    {"status_laporan": status_filter},
+                )
+            else:
+                cur.execute(
+                    """
+                    SELECT * FROM v_ringkasan_inspeksi
+                    ORDER BY tanggal_inspeksi DESC
+                    FETCH FIRST 50 ROWS ONLY
+                    """
+                )
+            return jsonify({"data": rows_to_dicts(cur)}), 200
+
+
+@app.get("/api/inspeksi/<int:inspeksi_id>")
+def get_inspeksi_detail(inspeksi_id: int):
+    """Fetch full details of a single inspection, its components, evidence, and certificate."""
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT i.inspeksi_id, i.perangkat_id, i.nama_pemeriksa, i.tanggal_inspeksi,
+                       i.skor_kesehatan, i.estimasi_harga_wajar, i.status_laporan, i.catatan_umum,
+                       p.serial_number, p.imei, m.kategori, m.merek, m.nama_model, m.harga_pasar_dasar
+                FROM inspeksi i
+                JOIN perangkat p ON i.perangkat_id = p.perangkat_id
+                JOIN master_model m ON p.model_id = m.model_id
+                WHERE i.inspeksi_id = :inspeksi_id
+                """,
+                {"inspeksi_id": inspeksi_id},
+            )
+            header = rows_to_dicts(cur)
+            if not header:
+                return jsonify({"error": "Inspeksi tidak ditemukan"}), 404
+
+            cur.execute(
+                """
+                SELECT detail_id, nama_komponen, kondisi, skor_komponen, bobot_persen, catatan_teknis
+                FROM detail_komponen
+                WHERE inspeksi_id = :inspeksi_id
+                ORDER BY detail_id
+                """,
+                {"inspeksi_id": inspeksi_id},
+            )
+            komponen = rows_to_dicts(cur)
+
+            cur.execute(
+                """
+                SELECT bukti_id, detail_id, jenis_media, file_path, checksum_sha256, uploaded_at
+                FROM bukti
+                WHERE inspeksi_id = :inspeksi_id
+                ORDER BY uploaded_at DESC
+                """,
+                {"inspeksi_id": inspeksi_id},
+            )
+            bukti = rows_to_dicts(cur)
+
+            cur.execute(
+                """
+                SELECT sertifikat_id, kode_sertifikat, qr_payload_hash, diterbitkan_pada, status_sertifikat
+                FROM sertifikat
+                WHERE inspeksi_id = :inspeksi_id
+                """,
+                {"inspeksi_id": inspeksi_id},
+            )
+            sertifikat = rows_to_dicts(cur)
+
+    return jsonify(
+        {
+            "inspeksi": header[0],
+            "detail_komponen": komponen,
+            "bukti": bukti,
+            "sertifikat": sertifikat[0] if sertifikat else None,
+        }
+    ), 200
+
+
+@app.post("/api/inspeksi")
+def create_inspeksi_atomic():
+    """
+    Create inspection + component checklist + optional evidence in ONE atomic transaction.
+    Calls sp_hitung_skor_inspeksi and optionally sp_terbitkan_sertifikat.
+    """
+    payload = request.get_json(silent=True) or {}
+    perangkat_id = payload.get("perangkat_id")
+    nama_pemeriksa = (payload.get("nama_pemeriksa") or "").strip()
+    catatan_umum = (payload.get("catatan_umum") or "").strip() or None
+    komponen_list = payload.get("komponen") or []
+    terbitkan = bool(payload.get("terbitkan_sertifikat", False))
+
+    if not perangkat_id or not nama_pemeriksa or not komponen_list:
+        return jsonify({"error": "perangkat_id, nama_pemeriksa, dan komponen wajib diisi"}), 400
+
+    conn = get_connection()
+    inspeksi_id = None
+    try:
+        with conn.cursor() as cur:
+            new_id = cur.var(oracledb.NUMBER)
+            cur.execute(
+                """
+                INSERT INTO inspeksi (perangkat_id, nama_pemeriksa, catatan_umum)
+                VALUES (:perangkat_id, :nama_pemeriksa, :catatan_umum)
+                RETURNING inspeksi_id INTO :new_id
+                """,
+                {
+                    "perangkat_id": int(perangkat_id),
+                    "nama_pemeriksa": nama_pemeriksa,
+                    "catatan_umum": catatan_umum,
+                    "new_id": new_id,
+                },
+            )
+            inspeksi_id = int(new_id.getvalue()[0])
+
+            for item in komponen_list:
+                cur.execute(
+                    """
+                    INSERT INTO detail_komponen (
+                        inspeksi_id, nama_komponen, kondisi, skor_komponen, bobot_persen, catatan_teknis
+                    ) VALUES (
+                        :inspeksi_id, :nama_komponen, :kondisi, :skor_komponen, :bobot_persen, :catatan_teknis
+                    )
+                    """,
+                    {
+                        "inspeksi_id": inspeksi_id,
+                        "nama_komponen": item["nama_komponen"],
+                        "kondisi": item["kondisi"],
+                        "skor_komponen": float(item["skor_komponen"]),
+                        "bobot_persen": float(item["bobot_persen"]),
+                        "catatan_teknis": item.get("catatan_teknis"),
+                    },
+                )
+
+            cur.callproc("sp_hitung_skor_inspeksi", [inspeksi_id])
+
+            kode_sertifikat = None
+            if terbitkan:
+                kode_var = cur.var(oracledb.STRING)
+                cur.callproc("sp_terbitkan_sertifikat", [inspeksi_id, kode_var])
+                kode_sertifikat = kode_var.getvalue()
+
+        conn.commit()
+        return jsonify(
+            {
+                "message": "Transaksi inspeksi berhasil di-COMMIT",
+                "inspeksi_id": inspeksi_id,
+                "kode_sertifikat": kode_sertifikat,
+            }
+        ), 201
+    except Exception as exc:
+        conn.rollback()
+        return jsonify(
+            {
+                "error": "Transaksi gagal dan telah di-ROLLBACK secara atomik",
+                "detail": str(exc),
+                "rolled_back": True,
+            }
+        ), 400
+    finally:
+        conn.close()
+
 if __name__ == "__main__":
     host = os.getenv("FLASK_HOST", "0.0.0.0")
     port = int(os.getenv("FLASK_PORT", "5000"))
