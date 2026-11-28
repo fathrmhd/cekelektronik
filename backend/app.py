@@ -220,6 +220,7 @@ def create_inspeksi_atomic():
     catatan_umum = (payload.get("catatan_umum") or "").strip() or None
     komponen_list = payload.get("komponen") or []
     terbitkan = bool(payload.get("terbitkan_sertifikat", False))
+    simulate_rollback = bool(payload.get("simulate_rollback", False))  # <-- 1. DI SINI
 
     if not perangkat_id or not nama_pemeriksa or not komponen_list:
         return jsonify({"error": "perangkat_id, nama_pemeriksa, dan komponen wajib diisi"}), 400
