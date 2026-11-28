@@ -194,3 +194,79 @@ export default function App() {
     }
   };
 
+const handleRegisterPerangkat = async (e: FormEvent) => {
+    e.preventDefault();
+    setNotice(null);
+    try {
+      const res = await api.registerPerangkat(regForm);
+      setInspForm((prev) => ({ ...prev, perangkat_id: res.perangkat_id }));
+      setNotice({ type: "ok", text: `Perangkat berhasil didaftarkan dengan ID #${res.perangkat_id}` });
+      setRegForm((prev) => ({ ...prev, serial_number: "", imei: "" }));
+    } catch (err) {
+      setNotice({ type: "err", text: (err as Error).message });
+    }
+  };
+
+  const submitInspeksi = async (simulateRollback: boolean) => {
+    setNotice(null);
+    try {
+      const res = await api.createInspeksi({
+        ...inspForm,
+        komponen,
+        simulate_rollback: simulateRollback,
+      });
+
+      if (buktiFile && res.inspeksi_id) {
+        const fd = new FormData();
+        fd.append("inspeksi_id", String(res.inspeksi_id));
+        fd.append("jenis_media", "FOTO");
+        fd.append("file", buktiFile);
+        await api.uploadBukti(fd);
+      }
+
+      setNotice({
+        type: "ok",
+        text: res.kode_sertifikat
+          ? `Inspeksi #${res.inspeksi_id} berhasil di-COMMIT. Sertifikat: ${res.kode_sertifikat}`
+          : `Inspeksi #${res.inspeksi_id} berhasil disimpan sebagai DRAFT.`,
+      });
+      if (res.kode_sertifikat) setKodeSertifikat(res.kode_sertifikat);
+      loadDashboard();
+    } catch (err) {
+      setNotice({ type: "err", text: (err as Error).message });
+    }
+  };
+
+  const handleVerify = async (e: FormEvent) => {
+    e.preventDefault();
+    setNotice(null);
+    setSertifikatData(null);
+    try {
+      const res = await api.verifyCertificate(kodeSertifikat);
+      setSertifikatData(res.data);
+    } catch (err) {
+      setNotice({ type: "err", text: (err as Error).message });
+    }
+  };
+
+  const loadAudit = async () => {
+    try {
+      const res = await api.auditLogs();
+      setAuditLogs(res.data);
+    } catch (err) {
+      setNotice({ type: "err", text: (err as Error).message });
+    }
+  };
+
+  const total = inspeksiList.length;
+  const finalCount = inspeksiList.filter((x) => x.status_laporan === "FINAL").length;
+  const draftCount = inspeksiList.filter((x) => x.status_laporan === "DRAFT").length;
+  const cancelledCount = inspeksiList.filter((x) => x.status_laporan === "DIBATALKAN").length;
+
+  const pageInfo: Record<Tab, { title: string; description: string }> = {
+    dashboard: { title: "Inspection overview", description: "Ringkasan kondisi dan aktivitas pemeriksaan perangkat." },
+    perangkat: { title: "Device registry", description: "Kelola identitas perangkat dan validasi nomor seri." },
+    inspeksi: { title: "New inspection", description: "Jalankan pemeriksaan komponen dan dokumentasikan hasilnya." },
+    verifikasi: { title: "Certificate verification", description: "Pastikan laporan inspeksi dapat diverifikasi." },
+    audit: { title: "System activity", description: "Pantau perubahan data dan aktivitas sistem." },
+  };
