@@ -113,6 +113,8 @@ def register_perangkat():
             conn.commit()
             created_id = int(new_id.getvalue()[0])
         return jsonify({"message": "Perangkat berhasil didaftarkan", "perangkat_id": created_id}), 201
+    except oracledb.IntegrityError as exc:
+        return jsonify({"error": "Serial number atau IMEI sudah terdaftar", "detail": str(exc)}), 409
     except Exception as exc:
         return jsonify({"error": "Gagal mendaftarkan perangkat", "detail": str(exc)}), 400
 
