@@ -86,3 +86,50 @@ export const api = {
     request<{ found: boolean; data: MasterModel & { perangkat_id: number; serial_number: string; imei: string | null; tahun_produksi: number | null; status_registrasi: string } }>(
       `/perangkat/cek?serial_number=${encodeURIComponent(sn)}`
     ),
+  registerPerangkat: (body: {
+    model_id: number;
+    serial_number: string;
+    imei?: string;
+    tahun_produksi?: number;
+  }) =>
+    request<{ message: string; perangkat_id: number }>("/perangkat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  listInspeksi: (status?: string) =>
+    request<{ data: InspeksiRingkasan[] }>(
+      status ? `/inspeksi?status=${encodeURIComponent(status)}` : "/inspeksi"
+    ),
+  createInspeksi: (body: {
+    perangkat_id: number;
+    nama_pemeriksa: string;
+    catatan_umum?: string;
+    komponen: KomponenInput[];
+    terbitkan_sertifikat: boolean;
+    simulate_rollback?: boolean;
+  }) =>
+    request<{ message: string; inspeksi_id: number; kode_sertifikat: string | null }>(
+      "/inspeksi",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }
+    ),
+  issueCertificate: (inspeksiId: number) =>
+    request<{ message: string; kode_sertifikat: string }>(
+      `/inspeksi/${inspeksiId}/sertifikat`,
+      { method: "POST" }
+    ),
+  uploadBukti: (formData: FormData) =>
+    request<{ message: string; bukti_id: number; checksum_sha256: string }>(
+      "/bukti/upload",
+      { method: "POST", body: formData }
+    ),
+  verifyCertificate: (kode: string) =>
+    request<{ valid: boolean; data: SertifikatLaporan }>(
+      `/sertifikat/${encodeURIComponent(kode)}`
+    ),
+  auditLogs: () => request<{ data: AuditLogItem[] }>("/audit-log"),
+};
