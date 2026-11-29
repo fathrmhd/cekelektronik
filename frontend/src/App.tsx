@@ -270,3 +270,122 @@ const handleRegisterPerangkat = async (e: FormEvent) => {
     verifikasi: { title: "Certificate verification", description: "Pastikan laporan inspeksi dapat diverifikasi." },
     audit: { title: "System activity", description: "Pantau perubahan data dan aktivitas sistem." },
   };
+
+  const statusClass = (status: string) =>
+    status === "FINAL" ? "bg-emerald-50 text-emerald-700 ring-emerald-600/10"
+      : status === "DRAFT" ? "bg-amber-50 text-amber-700 ring-amber-600/10"
+      : "bg-slate-100 text-slate-600 ring-slate-500/10";
+
+  return (
+    <div className="min-h-screen bg-[#f4f7fc] text-slate-800">
+      <div className="mx-auto flex min-h-screen max-w-[1600px]">
+        {/* Sidebar */}
+        <aside className="hidden w-[248px] shrink-0 flex-col border-r border-slate-200/80 bg-white px-5 py-6 lg:flex">
+          <div className="flex items-center gap-3 px-1">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-700 text-white shadow-lg shadow-blue-600/25">
+              <ShieldCheck className="h-6 w-6" />
+            </div>
+            <div>
+              <p className="text-[17px] font-extrabold tracking-tight text-slate-900">ElectroCheck</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-slate-400">Trust every device</p>
+            </div>
+          </div>
+
+          <div className="mt-10">
+            <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Workspace</p>
+            <nav className="space-y-1">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      setTab(item.id);
+                      setNotice(null);
+                      if (item.id === "audit") loadAudit();
+                      if (item.id === "dashboard") loadDashboard();
+                    }}
+                    className={`group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[13px] font-semibold transition ${
+                      active ? "bg-blue-600 text-white shadow-lg shadow-blue-600/20" : "text-slate-500 hover:bg-blue-50 hover:text-blue-700"
+                    }`}
+                  >
+                    <Icon className="h-[18px] w-[18px]" />
+                    {item.label}
+                    {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-white" />}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="mt-auto">
+            <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#10265a] via-[#1746a2] to-[#2676e8] p-4 text-white">
+              <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-xl bg-white/15">
+                <Sparkles className="h-4 w-4" />
+              </div>
+              <p className="text-sm font-bold">Device confidence</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-blue-100">Pemeriksaan terstruktur untuk keputusan perangkat yang lebih yakin.</p>
+              <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/20">
+                <div className="h-full w-3/4 rounded-full bg-cyan-300" />
+              </div>
+              <p className="mt-2 text-[9px] font-semibold uppercase tracking-widest text-blue-100">Inspection workspace</p>
+            </div>
+            <p className="mt-5 px-1 text-[10px] text-slate-400">ElectroCheck · Oracle 21c XE</p>
+          </div>
+        </aside>
+
+        {/* Main */}
+        <div className="min-w-0 flex-1">
+          <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 px-5 py-4 backdrop-blur-xl sm:px-8">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 lg:hidden">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white"><ShieldCheck className="h-5 w-5" /></div>
+                <span className="font-extrabold text-slate-900">ElectroCheck</span>
+              </div>
+              <div className="hidden lg:block">
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Workspace / {navItems.find((x) => x.id === tab)?.label}</p>
+                <p className="mt-0.5 text-sm font-semibold text-slate-800">Good work starts with reliable data.</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className={`flex items-center gap-2 rounded-full border px-3 py-2 text-[11px] font-bold ${
+                  dbOnline === null ? "border-amber-200 bg-amber-50 text-amber-700"
+                    : dbOnline ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                    : "border-rose-200 bg-rose-50 text-rose-700"
+                }`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${dbOnline === null ? "bg-amber-500" : dbOnline ? "bg-emerald-500" : "bg-rose-500"}`} />
+                  {dbOnline === null ? "Checking connection" : dbOnline ? "Database connected" : "Database disconnected"}
+                </span>
+                <div className="hidden h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 sm:flex"><Activity className="h-4 w-4" /></div>
+              </div>
+            </div>
+            <nav className="mt-4 flex gap-1 overflow-x-auto lg:hidden">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                return <button key={item.id} onClick={() => {
+                  setTab(item.id); setNotice(null);
+                  if (item.id === "audit") loadAudit();
+                  if (item.id === "dashboard") loadDashboard();
+                }} className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${tab === item.id ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-500"}`}>
+                  <Icon className="h-3.5 w-3.5" />{item.short}
+                </button>;
+              })}
+            </nav>
+          </header>
+
+          <main className="mx-auto max-w-[1320px] px-5 py-7 sm:px-8 sm:py-9">
+            <div className="mb-7">
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-blue-600">ELECTRONICS INSPECTION PLATFORM</p>
+              <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-[30px]">{pageInfo[tab].title}</h1>
+              <p className="mt-1.5 text-sm text-slate-500">{pageInfo[tab].description}</p>
+            </div>
+
+            {notice && (
+              <div className={`mb-6 flex items-start gap-3 rounded-xl border px-4 py-3.5 text-sm ${
+                notice.type === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-800"
+              }`}>
+                {notice.type === "ok" ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> : <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />}
+                <span>{notice.text}</span>
+              </div>
+            )}
+            
