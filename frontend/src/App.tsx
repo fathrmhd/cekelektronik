@@ -389,3 +389,95 @@ const handleRegisterPerangkat = async (e: FormEvent) => {
               </div>
             )}
             
+            {/* Dashboard */}
+            {tab === "dashboard" && (
+              <div className="space-y-6">
+                <section className="relative overflow-hidden rounded-[26px] bg-[#0b1d46] px-6 py-7 text-white shadow-[0_20px_55px_rgba(18,49,112,0.18)] sm:px-8">
+                  <div className="absolute -right-20 -top-28 h-72 w-72 rounded-full border border-blue-300/10" />
+                  <div className="absolute -right-5 -top-16 h-56 w-56 rounded-full border border-blue-300/10" />
+                  <div className="absolute bottom-[-110px] left-[38%] h-64 w-64 rounded-full bg-blue-500/20 blur-3xl" />
+                  <div className="relative grid items-center gap-3 md:grid-cols-[1fr_0.9fr]">
+                    <div className="z-10 max-w-lg">
+                      <span className="inline-flex items-center gap-2 rounded-full border border-blue-300/20 bg-blue-300/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-blue-100">
+                        <Sparkles className="h-3 w-3 text-cyan-300" /> Smart inspection workspace
+                      </span>
+                      <h2 className="mt-4 text-[26px] font-extrabold leading-tight tracking-tight sm:text-[34px]">
+                        Know your device.<br /><span className="text-cyan-300">Trust your decision.</span>
+                      </h2>
+                      <p className="mt-3 max-w-md text-sm leading-relaxed text-blue-100/75">
+                        Satu tempat untuk memeriksa kondisi, mencatat hasil, dan memverifikasi perangkat elektronik bekas.
+                      </p>
+                      <button onClick={() => { setTab("inspeksi"); setNotice(null); }} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-blue-800 shadow-lg transition hover:-translate-y-0.5">
+                        Mulai inspeksi <ArrowUpRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <div className="relative -my-3 md:-my-7"><DeviceArtwork /></div>
+                  </div>
+                </section>
+
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  {[
+                    { label: "Total inspeksi", value: total, icon: ClipboardCheck, tone: "blue", note: "Data sesuai filter aktif" },
+                    { label: "Sertifikat final", value: finalCount, icon: ShieldCheck, tone: "green", note: "Laporan berstatus FINAL" },
+                    { label: "Menunggu finalisasi", value: draftCount, icon: Activity, tone: "amber", note: "Laporan masih DRAFT" },
+                    { label: "Dibatalkan", value: cancelledCount, icon: ShieldAlert, tone: "rose", note: "Laporan dibatalkan" },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    const tones: Record<string, string> = {
+                      blue: "bg-blue-50 text-blue-600 ring-blue-100",
+                      green: "bg-emerald-50 text-emerald-600 ring-emerald-100",
+                      amber: "bg-amber-50 text-amber-600 ring-amber-100",
+                      rose: "bg-rose-50 text-rose-600 ring-rose-100",
+                    };
+                    return (
+                      <Panel key={item.label} className="p-5 transition hover:-translate-y-1 hover:shadow-lg hover:shadow-slate-200/60">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <p className="text-xs font-semibold text-slate-500">{item.label}</p>
+                            <p className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900">{item.value}</p>
+                          </div>
+                          <div className={`flex h-10 w-10 items-center justify-center rounded-xl ring-1 ${tones[item.tone]}`}><Icon className="h-5 w-5" /></div>
+                        </div>
+                        <p className="mt-3 text-[10px] text-slate-400">{item.note}</p>
+                      </Panel>
+                    );
+                  })}
+                </div>
+
+                <Panel className="overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:px-6">
+                    <div>
+                      <h2 className="font-bold text-slate-900">Inspection records</h2>
+                      <p className="mt-1 text-xs text-slate-500">Ringkasan inspeksi perangkat dari database.</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); loadDashboard(e.target.value); }} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 outline-none focus:border-blue-400">
+                        <option value="">Semua status</option><option value="FINAL">FINAL</option><option value="DRAFT">DRAFT</option><option value="DIBATALKAN">DIBATALKAN</option>
+                      </select>
+                      <button onClick={() => loadDashboard()} className={secondaryButton}><RotateCcw className="h-3.5 w-3.5" /><span className="hidden sm:inline">Refresh</span></button>
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[830px] text-left text-sm">
+                      <thead className="bg-slate-50/80 text-[10px] uppercase tracking-wider text-slate-400">
+                        <tr>{["ID", "Perangkat", "Serial number", "Skor", "Estimasi harga", "Status", "Aksi"].map((h) => <th key={h} className="px-5 py-3.5 font-bold">{h}</th>)}</tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {inspeksiList.map((row) => (
+                          <tr key={row.inspeksi_id} className="transition hover:bg-blue-50/40">
+                            <td className="px-5 py-4 font-mono text-xs text-slate-400">#{row.inspeksi_id}</td>
+                            <td className="px-5 py-4"><p className="font-bold text-slate-800">{row.merek} {row.nama_model}</p><p className="mt-1 text-[10px] text-slate-400">{row.kategori}</p></td>
+                            <td className="px-5 py-4 font-mono text-xs text-slate-500">{row.serial_number}</td>
+                            <td className="px-5 py-4 font-bold text-slate-700">{row.skor_kesehatan ?? "—"}{row.skor_kesehatan != null ? "/100" : ""}</td>
+                            <td className="px-5 py-4 text-xs font-semibold text-slate-600">{formatIdr(row.estimasi_harga_wajar)}</td>
+                            <td className="px-5 py-4"><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ring-1 ${statusClass(row.status_laporan)}`}>{row.status_laporan}</span></td>
+                            <td className="px-5 py-4">{row.status_laporan === "DRAFT" && row.skor_kesehatan != null && <button onClick={async () => { try { const res = await api.issueCertificate(row.inspeksi_id); setKodeSertifikat(res.kode_sertifikat); setNotice({ type: "ok", text: `Sertifikat diterbitkan: ${res.kode_sertifikat}` }); loadDashboard(); } catch (err) { setNotice({ type: "err", text: (err as Error).message }); } }} className="rounded-lg bg-blue-50 px-3 py-2 text-[10px] font-bold text-blue-700 transition hover:bg-blue-100">Terbitkan QR</button>}</td>
+                          </tr>
+                        ))}
+                        {inspeksiList.length === 0 && <tr><td colSpan={7} className="px-5 py-14 text-center"><div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-400"><ClipboardCheck className="h-5 w-5" /></div><p className="mt-3 text-sm font-semibold text-slate-600">Belum ada data inspeksi</p><p className="mt-1 text-xs text-slate-400">Data akan tampil setelah pemeriksaan tersimpan.</p></td></tr>}
+                      </tbody>
+                    </table>
+                  </div>
+                </Panel>
+              </div>
+            )}
