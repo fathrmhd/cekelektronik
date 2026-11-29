@@ -481,3 +481,159 @@ const handleRegisterPerangkat = async (e: FormEvent) => {
                 </Panel>
               </div>
             )}
+            {/* Perangkat */}
+            {tab === "perangkat" && (
+              <div className="grid items-start gap-5 xl:grid-cols-2">
+                <Panel className="p-5 sm:p-6">
+                  <SectionTitle eyebrow="Device lookup" title="Validasi nomor seri / IMEI" description="Cari perangkat yang sudah terdaftar di sistem." />
+                  <form onSubmit={handleCheckSerial} className="space-y-3">
+                    <label className={labelClass}>Serial number atau IMEI</label>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <div className="relative flex-1"><Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={snQuery} onChange={(e) => setSnQuery(e.target.value)} placeholder="Masukkan nomor perangkat" className={`${inputClass} pl-10`} required /></div>
+                      <button className={primaryButton}><Search className="h-4 w-4" /> Cari perangkat</button>
+                    </div>
+                  </form>
+                  {checkedUnit && (
+                    <div className="mt-5 rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-5">
+                      <div className="mb-4 flex items-center gap-2 text-sm font-bold text-blue-800"><CheckCircle2 className="h-4 w-4" /> Perangkat ditemukan</div>
+                      <h3 className="text-lg font-extrabold text-slate-900">{checkedUnit.merek} {checkedUnit.nama_model}</h3>
+                      <p className="mt-1 text-xs text-slate-500">{checkedUnit.kategori} · ID perangkat #{checkedUnit.perangkat_id}</p>
+                      <div className="mt-4 grid grid-cols-2 gap-3">
+                        <div className="rounded-xl bg-white p-3"><p className="text-[10px] text-slate-400">Chipset</p><p className="mt-1 text-xs font-bold text-slate-700">{checkedUnit.cpu_chipset}</p></div>
+                        <div className="rounded-xl bg-white p-3"><p className="text-[10px] text-slate-400">RAM / Storage</p><p className="mt-1 text-xs font-bold text-slate-700">{checkedUnit.ram_gb} GB / {checkedUnit.storage_gb} GB</p></div>
+                        <div className="col-span-2 rounded-xl bg-white p-3"><p className="text-[10px] text-slate-400">Harga pasar dasar</p><p className="mt-1 text-sm font-extrabold text-blue-700">{formatIdr(checkedUnit.harga_pasar_dasar)}</p></div>
+                      </div>
+                      <button onClick={() => setTab("inspeksi")} className="mt-4 w-full rounded-xl bg-blue-600 py-3 text-xs font-bold text-white transition hover:bg-blue-700">Lanjut ke inspeksi perangkat</button>
+                    </div>
+                  )}
+                </Panel>
+
+                <Panel className="p-5 sm:p-6">
+                  <SectionTitle eyebrow="New device" title="Registrasi perangkat baru" description="Tambahkan identitas perangkat sebelum pemeriksaan." />
+                  <form onSubmit={handleRegisterPerangkat} className="space-y-4">
+                    <div><label className={labelClass}>Model perangkat</label><select value={regForm.model_id} onChange={(e) => setRegForm({ ...regForm, model_id: Number(e.target.value) })} className={inputClass}>{models.map((m) => <option key={m.model_id} value={m.model_id}>{m.kategori} — {m.merek} {m.nama_model} ({m.ram_gb}GB/{m.storage_gb}GB)</option>)}</select></div>
+                    <div><label className={labelClass}>Serial number</label><input value={regForm.serial_number} onChange={(e) => setRegForm({ ...regForm, serial_number: e.target.value })} placeholder="Masukkan serial number unik" className={inputClass} required /></div>
+                    <div><label className={labelClass}>IMEI <span className="font-normal normal-case tracking-normal text-slate-400">(opsional untuk laptop)</span></label><input value={regForm.imei} onChange={(e) => setRegForm({ ...regForm, imei: e.target.value })} placeholder="Masukkan nomor IMEI" className={inputClass} /></div>
+                    <div><label className={labelClass}>Tahun produksi</label><input type="number" value={regForm.tahun_produksi} onChange={(e) => setRegForm({ ...regForm, tahun_produksi: Number(e.target.value) })} className={inputClass} /></div>
+                    <button className={`${primaryButton} w-full`}><CheckCircle2 className="h-4 w-4" /> Daftarkan perangkat</button>
+                  </form>
+                </Panel>
+              </div>
+            )}
+
+            {/* Inspeksi */}
+            {tab === "inspeksi" && (
+              <div className="space-y-5">
+                <Panel className="p-5 sm:p-6">
+                  <SectionTitle eyebrow="Step 01 · Device details" title="Informasi pemeriksaan" description="Tentukan perangkat dan identitas pemeriksa." />
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <div><label className={labelClass}>ID perangkat</label><input type="number" value={inspForm.perangkat_id} onChange={(e) => setInspForm({ ...inspForm, perangkat_id: Number(e.target.value) })} className={inputClass} /></div>
+                    <div><label className={labelClass}>Nama pemeriksa</label><input value={inspForm.nama_pemeriksa} onChange={(e) => setInspForm({ ...inspForm, nama_pemeriksa: e.target.value })} placeholder="Nama teknisi / pemeriksa" className={inputClass} /></div>
+                    <div><label className={labelClass}>Bukti foto / log</label><label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-3 text-xs text-slate-500 transition hover:border-blue-400 hover:bg-blue-50"><Upload className="h-4 w-4 text-blue-600" /><span className="min-w-0 truncate">{buktiFile ? buktiFile.name : "Pilih file bukti (opsional)"}</span><input type="file" className="hidden" onChange={(e) => setBuktiFile(e.target.files?.[0] || null)} /></label></div>
+                  </div>
+                </Panel>
+
+                <Panel className="p-5 sm:p-6">
+                  <SectionTitle eyebrow="Step 02 · Component check" title="Checklist kondisi komponen" description="Atur kondisi, skor, dan catatan teknis setiap bagian perangkat." />
+                  <div className="space-y-3">
+                    {komponen.map((k, idx) => {
+                      const icons = [Laptop, Battery, Cpu, Activity, Wifi];
+                      const Icon = icons[idx] || Cpu;
+                      return <div key={k.nama_komponen} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                        <div className="mb-3 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm"><Icon className="h-4 w-4" /></div><div><p className="text-xs font-bold text-slate-800">{k.nama_komponen.replace("_", " ")}</p><p className="mt-0.5 text-[10px] text-slate-400">Bobot penilaian {k.bobot_persen}%</p></div></div>
+                          <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-slate-500">Komponen {idx + 1}</span>
+                        </div>
+                        <div className="grid gap-3 md:grid-cols-[0.8fr_0.7fr_1.5fr]">
+                          <div><label className={labelClass}>Kondisi</label><select value={k.kondisi} onChange={(e) => { const next = [...komponen]; next[idx] = { ...next[idx], kondisi: e.target.value as KomponenInput["kondisi"] }; setKomponen(next); }} className={inputClass}><option value="BAIK">BAIK</option><option value="MINOR">MINOR</option><option value="RUSAK">RUSAK</option></select></div>
+                          <div><label className={labelClass}>Skor (0–100)</label><input type="number" min={0} max={100} value={k.skor_komponen} onChange={(e) => { const next = [...komponen]; next[idx] = { ...next[idx], skor_komponen: Number(e.target.value) }; setKomponen(next); }} className={inputClass} /></div>
+                          <div><label className={labelClass}>Catatan teknis</label><input value={k.catatan_teknis} onChange={(e) => { const next = [...komponen]; next[idx] = { ...next[idx], catatan_teknis: e.target.value }; setKomponen(next); }} placeholder="Tambahkan hasil pengamatan" className={inputClass} /></div>
+                        </div>
+                      </div>;
+                    })}
+                  </div>
+                </Panel>
+
+                <Panel className="p-5 sm:p-6">
+                  <SectionTitle eyebrow="Step 03 · Finalization" title="Simpan hasil pemeriksaan" description="Pilih apakah sertifikat langsung diterbitkan setelah inspeksi." />
+                  <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-blue-50/70 p-4">
+                    <input type="checkbox" checked={inspForm.terbitkan_sertifikat} onChange={(e) => setInspForm({ ...inspForm, terbitkan_sertifikat: e.target.checked })} className="mt-0.5 h-4 w-4 accent-blue-600" />
+                    <span><span className="block text-xs font-bold text-slate-800">Terbitkan sertifikat QR</span><span className="mt-1 block text-[11px] leading-relaxed text-slate-500">Jika dicentang, sistem akan menerbitkan sertifikat dan menetapkan status laporan FINAL sesuai proses backend.</span></span>
+                  </label>
+                  <div className="mt-5 flex flex-wrap gap-3">
+                    <button onClick={() => submitInspeksi(false)} className={primaryButton}><CheckCircle2 className="h-4 w-4" /> Simpan & COMMIT</button>
+                    <button onClick={() => submitInspeksi(true)} className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700 transition hover:bg-rose-100"><RotateCcw className="h-4 w-4" /> Uji simulasi ROLLBACK</button>
+                  </div>
+                </Panel>
+              </div>
+            )}
+
+            {/* Verifikasi */}
+            {tab === "verifikasi" && (
+              <div className="mx-auto max-w-4xl space-y-5">
+                <Panel className="overflow-hidden">
+                  <div className="grid md:grid-cols-[0.85fr_1.15fr]">
+                    <div className="relative flex min-h-[230px] flex-col justify-center overflow-hidden bg-gradient-to-br from-[#10265a] to-[#1e5ac7] p-7 text-white">
+                      <div className="absolute -right-12 -top-12 h-48 w-48 rounded-full border border-white/10" /><div className="absolute -right-3 -top-3 h-32 w-32 rounded-full border border-white/10" />
+                      <div className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15"><QrCode className="h-6 w-6" /></div>
+                      <h2 className="relative mt-5 text-xl font-extrabold">Verify with confidence.</h2>
+                      <p className="relative mt-2 max-w-xs text-xs leading-relaxed text-blue-100">Validasi sertifikat inspeksi untuk memastikan informasi perangkat dapat ditelusuri.</p>
+                    </div>
+                    <div className="p-6 sm:p-8">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-600">Certificate lookup</p>
+                      <h3 className="mt-2 text-lg font-bold text-slate-900">Masukkan kode sertifikat</h3>
+                      <p className="mt-1 text-xs text-slate-500">Gunakan kode yang diterbitkan setelah proses inspeksi.</p>
+                      <form onSubmit={handleVerify} className="mt-5 space-y-3">
+                        <input value={kodeSertifikat} onChange={(e) => setKodeSertifikat(e.target.value)} placeholder="Contoh: EC-2026-000001" className={inputClass} required />
+                        <button className={`${primaryButton} w-full`}>Verifikasi sertifikat <ArrowUpRight className="h-4 w-4" /></button>
+                      </form>
+                    </div>
+                  </div>
+                </Panel>
+                {sertifikatData && <Panel className="overflow-hidden">
+                  <div className="flex items-center gap-2 border-b border-emerald-100 bg-emerald-50 px-5 py-4 text-xs font-bold text-emerald-700"><CheckCircle2 className="h-4 w-4" /> Sertifikat ditemukan · {sertifikatData.status_sertifikat}</div>
+                  <div className="grid gap-6 p-5 sm:grid-cols-[190px_1fr] sm:p-7">
+                    <div className="flex flex-col items-center justify-center rounded-2xl bg-slate-50 p-5"><div className="rounded-xl bg-white p-3 shadow-sm"><QRCodeSVG value={`${sertifikatData.kode_sertifikat}|${sertifikatData.qr_payload_hash}`} size={132} /></div><p className="mt-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">QR certificate</p></div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-blue-600">Inspection certificate</p>
+                      <h3 className="mt-2 text-xl font-extrabold text-slate-900">{sertifikatData.merek} {sertifikatData.nama_model}</h3>
+                      <p className="mt-1 break-all font-mono text-xs text-slate-400">{sertifikatData.kode_sertifikat} · SN {sertifikatData.serial_number}</p>
+                      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                        <div className="rounded-xl bg-blue-50 p-4"><p className="text-[10px] font-semibold text-blue-600">Skor kesehatan</p><p className="mt-1 text-2xl font-extrabold text-blue-800">{sertifikatData.skor_kesehatan}/100</p></div>
+                        <div className="rounded-xl bg-slate-50 p-4"><p className="text-[10px] font-semibold text-slate-500">Estimasi harga wajar</p><p className="mt-1 text-lg font-extrabold text-slate-800">{formatIdr(sertifikatData.estimasi_harga_wajar)}</p></div>
+                      </div>
+                      <div className="mt-4 rounded-xl border border-slate-100 p-3"><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">SHA-256 hash</p><p className="mt-1 break-all font-mono text-[10px] text-slate-500">{sertifikatData.qr_payload_hash}</p></div>
+                    </div>
+                  </div>
+                </Panel>}
+              </div>
+            )}
+
+            {/* Audit */}
+            {tab === "audit" && (
+              <Panel className="overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:px-6">
+                  <SectionTitle eyebrow="System trace" title="Audit log" description="Riwayat aktivitas dan perubahan data pada sistem." />
+                  <button onClick={loadAudit} className={secondaryButton}><RotateCcw className="h-3.5 w-3.5" /> Refresh data</button>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[720px] text-left text-sm">
+                    <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-400"><tr>{["Waktu", "Tabel", "Record ID", "Aksi", "Keterangan"].map((x) => <th key={x} className="px-5 py-3.5 font-bold">{x}</th>)}</tr></thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {auditLogs.map((log) => <tr key={log.audit_id} className="hover:bg-slate-50"><td className="whitespace-nowrap px-5 py-4 font-mono text-[10px] text-slate-400">{log.waktu_aksi}</td><td className="px-5 py-4 text-xs font-bold text-slate-700">{log.nama_tabel}</td><td className="px-5 py-4 text-xs text-slate-500">#{log.record_id}</td><td className="px-5 py-4"><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${log.aksi.startsWith("BLOCKED") ? "bg-rose-50 text-rose-700" : "bg-blue-50 text-blue-700"}`}>{log.aksi}</span></td><td className="px-5 py-4 text-xs text-slate-500">{log.keterangan}</td></tr>)}
+                      {auditLogs.length === 0 && <tr><td colSpan={5} className="px-5 py-14 text-center"><History className="mx-auto h-6 w-6 text-slate-300" /><p className="mt-3 text-sm font-semibold text-slate-600">Belum ada aktivitas audit</p><p className="mt-1 text-xs text-slate-400">Klik refresh untuk mengambil data terbaru.</p></td></tr>}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            )}
+            <footer className="mt-8 flex flex-col justify-between gap-2 border-t border-slate-200/80 pt-5 text-[10px] text-slate-400 sm:flex-row">
+              <span>© 2026 ElectroCheck · Electronics inspection platform</span>
+              <span>React · Flask API · Oracle Database</span>
+            </footer>
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
